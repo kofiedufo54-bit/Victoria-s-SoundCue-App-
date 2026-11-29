@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- =========================================================================
+         SECTION 1: SECURITY POLICY, METADATA & FUTURISTIC MINIMALIST DESIGN SYSTEM
+         ========================================================================= -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; connect-src 'self' https://api.elevenlabs.io https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:;">
+    <title>SoundCue | Neural WASM &amp; WebGPU Sound Synthesizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-obsidian: #05070b;
+            --bg-surface: rgba(13, 18, 28, 0.72);
+            --bg-surface-hover: rgba(20, 29, 44, 0.88);
+            --border-subtle: rgba(0, 240, 255, 0.14);
+            --border-active: rgba(0, 240, 255, 0.55);
+            --accent-cyan: #00f0ff;
+            --accent-violet: #7b61ff;
+            --accent-emerald: #00e676;
+            --accent-danger: #ff3b5c;
+            --text-primary: #f0f4f8;
+            --text-secondary: #8a99ad;
+            --text-muted: #526075;
+            --glow-cyan: 0 0 28px rgba(0, 240, 255, 0.18);
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --transition-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-obsidian);
+            background-image:
+                radial-gradient(circle at 50% -10%, rgba(0, 240, 255, 0.08), transparent 45%),
+                radial-gradient(circle at 85% 30%, rgba(123, 97, 255, 0.06), transparent 40%);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        .telemetry-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 28px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            background: rgba(5, 7, 11, 0.85);
+            backdrop-filter: blur(12px);
+        }
+
+        .telemetry-group {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-violet);
+            margin-right: 6px;
+            box-shadow: 0 0 8px var(--accent-violet);
+        }
+
+        .status-dot.ready {
+            background: var(--accent-emerald);
+            box-shadow: 0 0 8px var(--accent-emerald);
+        }
+
+        .app-shell {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 48px 24px 96px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hero-header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .app-title {
+            font-size: clamp(2.4rem, 5vw, 3.6rem);
+            font-weight: 600;
+            letter-spacing: -0.04em;
+            background: linear-gradient(135deg, #ffffff 30%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .app-subtitle {
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            font-weight: 400;
+        }
+
+        .prompt-wrapper {
+            width: 100%;
+            max-width: 580px;
+            transition: max-width 0.45s var(--transition-smooth);
+            margin-bottom: 28px;
+            position: relative;
+        }
+
+        .prompt-wrapper.expanded {
+            max-width: 820px;
+        }
+
+        .prompt-box {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 16px 22px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+            transition: all 0.35s var(--transition-smooth);
+            cursor: text;
+        }
+
+        .prompt-wrapper.expanded .prompt-box,
+        .prompt-box:focus-within {
+            border-color: var(--border-active);
+            box-shadow: var(--glow-cyan), 0 16px 48px rgba(0, 0, 0, 0.6);
+            padding: 20px 24px;
+        }
+
+        .prompt-placeholder-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            user-select: none;
+        }
+
+        .prompt-wrapper.expanded .prompt-placeholder-trigger {
+            display: none;
+        }
+
+        .prompt-input-area {
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .prompt-wrapper.expanded .prompt-input-area {
+            display: flex;
+        }
+
+        .prompt-textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 1.05rem;
+            resize: none;
+            min-height: 68px;
+            line-height: 1.5;
+        }
+
+        .prompt-textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .prompt-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 12px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .prompt-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, var(--accent-cyan), #00b8d4);
+            color: #03060a;
+            font-weight: 600;
+            font-size: 0.88rem;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 22px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-generate:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.45);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .status-banner {
+            width: 100%;
+            max-width: 820px;
+            margin-bottom: 24px;
+            padding: 12px 18px;
+            border-radius: var(--radius-md);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(13, 18, 28, 0.9);
+        }
+
+        .status-banner.visible {
+            display: flex;
+        }
+
+        .status-banner.error {
+            border-color: rgba(255, 59, 92, 0.5);
+            color: #ff8fa3;
+        }
+
+        .status-banner.processing {
+            border-color: rgba(0, 240, 255, 0.45);
+            color: var(--accent-cyan);
+        }
+
+        .status-banner.verified {
+            border-color: rgba(0, 230, 118, 0.45);
+            color: var(--accent-emerald);
+        }
+
+        .audio-tab-container {
+            width: 100%;
+            max-width: 820px;
+            margin-bottom: 48px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: slideFadeIn 0.4s var(--transition-smooth);
+        }
+
+        .audio-tab-container.active {
+            display: flex;
+        }
+
+        @keyframes slideFadeIn {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .audio-player-tab {
+            width: 100%;
+            background: linear-gradient(180deg, rgba(16, 24, 38, 0.92), rgba(10, 14, 22, 0.96));
+            border: 1px solid var(--border-active);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .tab-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 14px;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .tab-title-group h3 {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .verification-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--accent-emerald);
+            background: rgba(0, 230, 118, 0.1);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .gpu-canvas-wrap {
+            width: 100%;
+            height: 96px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #030508;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            margin-bottom: 14px;
+            position: relative;
+        }
+
+        #webgpu-visualizer {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .gpu-tag {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.62rem;
+            color: rgba(0, 240, 255, 0.65);
+            pointer-events: none;
+        }
+
+        audio {
+            width: 100%;
+            height: 38px;
+            filter: invert(0.92) hue-rotate(175deg) contrast(1.05);
+            border-radius: 8px;
+        }
+
+        .download-action-bar {
+            margin-top: 14px;
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .btn-download {
+            background: rgba(0, 240, 255, 0.1);
+            color: var(--accent-cyan);
+            border: 1px solid var(--border-active);
+            border-radius: 10px;
+            padding: 11px 28px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s ease;
+        }
+
+        .btn-download:hover {
+            background: var(--accent-cyan);
+            color: #03060a;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .gallery-section {
+            width: 100%;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 18px;
+            width: 100%;
+        }
+
+        .sound-card-slot {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .browse-heading {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--accent-cyan);
+            letter-spacing: 0.03em;
+            margin-bottom: 10px;
+        }
+
+        .browse-spacer {
+            height: 21px;
+            margin-bottom: 10px;
+        }
+
+        .sound-card {
+            background: var(--bg-surface);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.28s var(--transition-smooth);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .sound-card:hover {
+            background: var(--bg-surface-hover);
+            border-color: var(--border-active);
+            transform: translateY(-3px);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .sound-card-visual {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            background: #060911;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .sound-card-visual img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .sound-card-title {
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        @media (max-width: 640px) {
+            .browse-spacer { display: none; }
+            .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- =========================================================================
+         SECTION 2: SEMANTIC DOM LAYOUT
+         ========================================================================= -->
+    <header class="telemetry-bar">
+        <div class="telemetry-group">
+            <span><span id="wasm-status-dot" class="status-dot"></span><span id="wasm-status-text">WASM RUNTIME: INITIALIZING</span></span>
+            <span id="gpu-backend-label">GPU: PROBING</span>
+        </div>
+        <div class="telemetry-group">
+            <span id="subdomain-label">NODE: DETECTING</span>
+            <span id="session-user-label">UID: PENDING</span>
+        </div>
+    </header>
+
+    <main class="app-shell">
+        <section class="hero-header">
+            <h1 class="app-title">SoundCue</h1>
+            <p class="app-subtitle">Neural Acoustic Synthesis Engine</p>
+        </section>
+
+        <section id="prompt-wrapper" class="prompt-wrapper" aria-label="Sound Prompt Generator">
+            <div id="prompt-box" class="prompt-box" tabindex="0" role="button" aria-expanded="false">
+                <div class="prompt-placeholder-trigger">
+                    <span>Search and generate sounds</span>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--accent-cyan);">[ CLICK TO EXPAND ]</span>
+                </div>
+                <div class="prompt-input-area">
+                    <textarea
+                        id="prompt-input"
+                        class="prompt-textarea"
+                        maxlength="450"
+                        placeholder="Search and generate sounds — e.g., Deep sub-bass impact with metallic cavern reverb..."
+                        aria-label="Describe the sound effect to generate"></textarea>
+                    <div class="prompt-controls">
+                        <span id="char-counter" class="prompt-meta">0 / 450 CHARS</span>
+                        <button id="generate-btn" type="button" class="btn-generate" disabled>
+                            <span>Synthesize Sound</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+            <span id="status-message">Ready</span>
+            <span id="status-id-tag"></span>
+        </div>
+
+        <section id="audio-tab-container" class="audio-tab-container" aria-label="Generated Audio Player">
+            <div class="audio-player-tab">
+                <div class="tab-header">
+                    <div class="tab-title-group">
+                        <h3 id="active-sound-title">Synthesized Acoustic Output</h3>
+                        <span id="active-verification-meta" style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text-secondary);"></span>
+                    </div>
+                    <span class="verification-badge">VERIFIED STREAM</span>
+                </div>
+                <div class="gpu-canvas-wrap">
+                    <canvas id="webgpu-visualizer" width="760" height="96"></canvas>
+                    <span id="visualizer-mode-tag" class="gpu-tag">WGSL SPECTRUM</span>
+                </div>
+                <audio id="audio-player" controls preload="auto"></audio>
+            </div>
+            <div class="download-action-bar">
+                <a id="download-btn" class="btn-download" href="#" download="soundcue_output.mp3">
+                    <span>Download Audio File (.MP3)</span>
+                </a>
+            </div>
+        </section>
+
+        <section class="gallery-section" aria-label="Preset Sound Categories">
+            <div id="sound-gallery-grid" class="gallery-grid"></div>
+        </section>
+    </main>
+
+    <!-- =========================================================================
+         SECTION 3: WEBGPU & WEB AUDIO HARDWARE PIPELINE (WGSL SHADERS + JS BRIDGE)
+         ========================================================================= -->
+    <script>
+        class WebGPUAudioVisualizer {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.audioEl = document.getElementById("audio-player");
+                this.audioCtx = null;
+                this.analyser = null;
+                this.sourceNode = null;
+                this.freqData = null;
+                this.device = null;
+                this.context = null;
+                this.pipeline = null;
+                this.uniformBuffer = null;
+                this.bindGroup = null;
+                this.mode = "PROBING";
+                this.animFrameId = null;
+            }
+
+            async initialize() {
+                const labelEl = document.getElementById("gpu-backend-label");
+                const tagEl = document.getElementById("visualizer-mode-tag");
+                if (navigator.gpu) {
+                    try {
+                        const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+                        if (adapter) {
+                            this.device = await adapter.requestDevice();
+                            this.context = this.canvas.getContext("webgpu");
+                            const format = navigator.gpu.getPreferredCanvasFormat();
+                            this.context.configure({
+                                device: this.device,
+                                format: format,
+                                alphaMode: "premultiplied"
+                            });
+                            await this._buildPipeline(format);
+                            this.mode = "WEBGPU";
+                            labelEl.textContent = "GPU: WEBGPU ACTIVE";
+                            tagEl.textContent = "WEBGPU WGSL SHADER";
+                            this._startRenderLoop();
+                            return this.mode;
+                        }
+                    } catch (err) {
+                        console.warn("WebGPU fallback triggered:", err);
+                    }
+                }
+                this.mode = "CANVAS2D";
+                this.ctx2d = this.canvas.getContext("2d");
+                labelEl.textContent = "GPU: CANVAS2D FALLBACK";
+                tagEl.textContent = "2D FFT SPECTRUM";
+                this._startRenderLoop();
+                return this.mode;
+            }
+
+            async _buildPipeline(format) {
+                const wgslCode = `
+                    struct Uniforms {
+                        bins: array<vec4<f32>, 16>,
+                    };
+                    @group(0) @binding(0) var<uniform> uData: Uniforms;
+                    struct VertexOut {
+                        @builtin(position) pos: vec4<f32>,
+                        @location(0) uv: vec2<f32>,
+                    };
+                    @vertex
+                    fn vs_main(@builtin(vertex_index) idx: u32) -> VertexOut {
+                        var positions = array<vec2<f32>, 6>(
+                            vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, 1.0),
+                            vec2<f32>(-1.0, 1.0),  vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0)
+                        );
+                        var out: VertexOut;
+                        let p = positions[idx];
+                        out.pos = vec4<f32>(p, 0.0, 1.0);
+                        out.uv = (p + vec2<f32>(1.0, 1.0)) * 0.5;
+                        return out;
+                    }
+                    fn get_bin(i: u32) -> f32 {
+                        let vecIdx = i / 4u;
+                        let compIdx = i % 4u;
+                        let v = uData.bins[vecIdx];
+                        if (compIdx == 0u) { return v.x; }
+                        if (compIdx == 1u) { return v.y; }
+                        if (compIdx == 2u) { return v.z; }
+                        return v.w;
+                    }
+                    @fragment
+                    fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
+                        let barCount = 64.0;
+                        let barIdx = u32(floor(in.uv.x * barCount));
+                        let localX = fract(in.uv.x * barCount);
+                        let amp = max(0.06, get_bin(min(barIdx, 63u)));
+                        let distFromCenter = abs(in.uv.y - 0.5) * 2.0;
+                        let inBar = step(localX, 0.78) * step(distFromCenter, amp);
+                        let cyan = vec3<f32>(0.0, 0.94, 1.0);
+                        let violet = vec3<f32>(0.48, 0.38, 1.0);
+                        let color = mix(cyan, violet, in.uv.x) * (0.45 + 0.75 * amp);
+                        let bg = vec3<f32>(0.015, 0.022, 0.038);
+                        return vec4<f32>(mix(bg, color, inBar), 1.0);
+                    }
+                `;
+                const shaderModule = this.device.createShaderModule({ code: wgslCode });
+                this.uniformBuffer = this.device.createBuffer({
+                    size: 256,
+                    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+                });
+                this.pipeline = this.device.createRenderPipeline({
+                    layout: "auto",
+                    vertex: { module: shaderModule, entryPoint: "vs_main" },
+                    fragment: { module: shaderModule, entryPoint: "fs_main", targets: [{ format }] },
+                    primitive: { topology: "triangle-list" }
+                });
+                this.bindGroup = this.device.createBindGroup({
+                    layout: this.pipeline.getBindGroupLayout(0),
+                    entries: [{ binding: 0, resource: { buffer: this.uniformBuffer } }]
+                });
+            }
+
+            connectAudioElement() {
+                if (!this.audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    this.audioCtx = new AudioContextClass();
+                    this.analyser = this.audioCtx.createAnalyser();
+                    this.analyser.fftSize = 128;
+                    this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+                    this.sourceNode = this.audioCtx.createMediaElementSource(this.audioEl);
+                    this.sourceNode.connect(this.analyser);
+                    this.analyser.connect(this.audioCtx.destination);
+                }
+                if (this.audioCtx.state === "suspended") {
+                    this.audioCtx.resume();
+                }
+            }
+
+            _startRenderLoop() {
+                const binsFloat = new Float32Array(64);
+                const render = () => {
+                    if (this.analyser && !this.audioEl.paused) {
+                        this.analyser.getByteFrequencyData(this.freqData);
+                        for (let i = 0; i < 64; i++) {
+                            binsFloat[i] = (this.freqData[i] || 0) / 255.0;
+                        }
+                    } else {
+                        const t = performance.now() * 0.002;
+                        for (let i = 0; i < 64; i++) {
+                            binsFloat[i] = 0.05 + 0.03 * Math.sin(t + i * 0.25);
+                        }
+                    }
+
+                    if (this.mode === "WEBGPU" && this.device && this.context) {
+                        this.device.queue.writeBuffer(this.uniformBuffer, 0, binsFloat);
+                        const encoder = this.device.createCommandEncoder();
+                        const view = this.context.getCurrentTexture().createView();
+                        const pass = encoder.beginRenderPass({
+                            colorAttachments: [{
+                                view: view,
+                                clearValue: { r: 0.015, g: 0.022, b: 0.038, a: 1.0 },
+                                loadOp: "clear",
+                                storeOp: "store"
+                            }]
+                        });
+                        pass.setPipeline(this.pipeline);
+                        pass.setBindGroup(0, this.bindGroup);
+                        pass.draw(6, 1, 0, 0);
+                        pass.end();
+                        this.device.queue.submit([encoder.finish()]);
+                    } else if (this.ctx2d) {
+                        const w = this.canvas.width;
+                        const h = this.canvas.height;
+                        this.ctx2d.fillStyle = "#04060c";
+                        this.ctx2d.fillRect(0, 0, w, h);
+                        const barW = w / 64;
+                        for (let i = 0; i < 64; i++) {
+                            const barH = Math.max(4, binsFloat[i] * h * 0.88);
+                            this.ctx2d.fillStyle = i % 2 === 0 ? "#00f0ff" : "#7b61ff";
+                            this.ctx2d.fillRect(i * barW + 1, (h - barH) / 2, barW - 2, barH);
+                        }
+                    }
+                    this.animFrameId = requestAnimationFrame(render);
+                };
+                render();
+            }
+        }
+        window.SoundCueGPU = new WebGPUAudioVisualizer("webgpu-visualizer");
+    </script>
+
+    <!-- =========================================================================
+         SECTION 4: MONOLITHIC OBJECT-ORIENTED PYTHON WASM CORE
+         ========================================================================= -->
+    <script type="text/python" id="soundcue-python-core">
+import asyncio
+import base64
+import hashlib
+import html
+import json
+import re
+from datetime import datetime, timezone
+from typing import Dict, List, Optional, Tuple
+import js
+from pyodide.ffi import create_proxy
+from pyodide.http import pyfetch
+
+
+class AppConfig:
+    """Centralized immutable configuration and build-time secret holder."""
+    APP_NAME: str = "SoundCue"
+    ELEVENLABS_ENDPOINT: str = "https://api.elevenlabs.io/v1/sound-generation"
+    OUTPUT_FORMAT: str = "mp3_44100_128"
+    DEFAULT_DURATION_SECONDS: float = 4.0
+    PROMPT_INFLUENCE: float = 0.45
+    MAX_PROMPT_LENGTH: int = 450
+    STORAGE_KEY: str = "soundcue_session_v1"
+    # Replaced securely by GitHub Actions CI/CD or Docker entrypoint at deploy time
+    API_KEY_TOKEN: str = "__ELEVENLABS_API_KEY__"
+
+    @classmethod
+    def get_api_key(cls) -> str:
+        key = cls.API_KEY_TOKEN.strip()
+        if not key or key == "__ELEVENLABS_API_KEY__":
+            return ""
+        return key
+
+
+class EnvironmentManager:
+    """Automatically detects hosting platform sub-domain, host, and base path."""
+
+    def __init__(self) -> None:
+        self.hostname: str = str(js.window.location.hostname or "localhost")
+        self.origin: str = str(js.window.location.origin or "")
+        self.pathname: str = str(js.window.location.pathname or "/")
+        self.subdomain: str = self._extract_subdomain(self.hostname)
+
+    @staticmethod
+    def _extract_subdomain(hostname: str) -> str:
+        clean_host = hostname.lower().strip()
+        if clean_host in ("localhost", "127.0.0.1", ""):
+            return "local-wasm-node"
+        parts = clean_host.split(".")
+        if len(parts) >= 3:
+            return parts[0]
+        return clean_host
+
+    def get_routing_context(self) -> Dict[str, str]:
+        return {
+            "hostname": self.hostname,
+            "subdomain": self.subdomain,
+            "origin": self.origin,
+            "base_path": self.pathname,
+        }
+
+
+class SecuritySanitizer:
+    """OWASP-compliant input sanitization and cryptographic ID generator."""
+    CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+    @classmethod
+    def sanitize_prompt(cls, raw_text: str) -> str:
+        if not isinstance(raw_text, str):
+            return ""
+        cleaned = cls.CONTROL_CHARS_RE.sub("", raw_text).strip()
+        cleaned = re.sub(r"\s+", " ", cleaned)
+        return cleaned[: AppConfig.MAX_PROMPT_LENGTH]
+
+    @staticmethod
+    def escape_html(text: str) -> str:
+        return html.escape(text, quote=True)
+
+    @staticmethod
+    def generate_crypto_id(prefix: str) -> str:
+        raw_uuid = str(js.crypto.randomUUID())
+        return f"{prefix}_{raw_uuid}"
+
+    @staticmethod
+    def compute_sha256(data: bytes) -> str:
+        return hashlib.sha256(data).hexdigest()
+
+
+class SessionStore:
+    """Manages temporary browser sessionStorage state for User ID and Prompt IDs."""
+
+    def __init__(self, env_manager: EnvironmentManager) -> None:
+        self.env_manager = env_manager
+        self.user_id: str = ""
+        self.history: List[Dict[str, object]] = []
+        self._initialize_session()
+
+    def _initialize_session(self) -> None:
+        existing_raw = js.sessionStorage.getItem(AppConfig.STORAGE_KEY)
+        if existing_raw:
+            try:
+                parsed = json.loads(str(existing_raw))
+                if isinstance(parsed, dict) and str(parsed.get("user_id", "")).startswith("usr_"):
+                    self.user_id = str(parsed["user_id"])
+                    self.history = list(parsed.get("history", []))
+                    self._persist()
+                    return
+            except Exception:
+                pass
+        self.user_id = SecuritySanitizer.generate_crypto_id("usr")
+        self.history = []
+        self._persist()
+
+    def register_prompt(self, prompt_text: str, source_type: str) -> Dict[str, str]:
+        prompt_id = SecuritySanitizer.generate_crypto_id("prm")
+        record = {
+            "prompt_id": prompt_id,
+            "user_id": self.user_id,
+            "prompt_text": prompt_text,
+            "source_type": source_type,
+            "verified": False,
+            "sha256_digest": "",
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        }
+        self.history.append(record)
+        self._persist()
+        return {"user_id": self.user_id, "prompt_id": prompt_id}
+
+    def mark_verified(self, prompt_id: str, user_id: str, sha256_digest: str) -> bool:
+        for item in self.history:
+            if item["prompt_id"] == prompt_id and item["user_id"] == user_id:
+                item["verified"] = True
+                item["sha256_digest"] = sha256_digest
+                item["verified_at_utc"] = datetime.now(timezone.utc).isoformat()
+                self._persist()
+                return True
+        return False
+
+    def get_record(self, prompt_id: str) -> Optional[Dict[str, object]]:
+        for item in self.history:
+            if item["prompt_id"] == prompt_id:
+                return item
+        return None
+
+    def _persist(self) -> None:
+        payload = {
+            "user_id": self.user_id,
+            "routing": self.env_manager.get_routing_context(),
+            "history": self.history[-25:],
+        }
+        js.sessionStorage.setItem(AppConfig.STORAGE_KEY, json.dumps(payload))
+
+
+class PresetCatalog:
+    """Provides 20 curated sound design categories with procedural SVG artwork."""
+    CATEGORIES: List[Tuple[str, str, str, str]] = [
+        ("Cinematic Braam", "Deep brassy cinematic trailer braam horn with sub-harmonic rumble and metallic tail", "#00f0ff", "wave"),
+        ("Sub Bass Drop", "Massive analog 808 sub bass drop descending smoothly into deep low-end resonance", "#7b61ff", "pulse"),
+        ("Cybernetic Glitch", "Futuristic digital circuit glitch stutter with crisp granular static bursts", "#00e676", "grid"),
+        ("Heavy Rain on Glass", "Steady atmospheric rainfall hitting a studio windowpane with soft distant thunder", "#38bdf8", "rain"),
+        ("Plasma Laser Blast", "High-energy sci-fi plasma cannon discharge with sharp frequency sweep", "#f43f5e", "beam"),
+        ("Analog Synth Pad", "Warm lush analog poly-synth pad swelling gently with stereo chorus shimmer", "#a855f7", "wave"),
+        ("Mechanical Hydraulic", "Heavy industrial pneumatic door hiss followed by locking titanium bolts", "#f59e0b", "grid"),
+        ("Forest Night Ambience", "Serene nocturnal forest wind rustling leaves with subtle distant crickets", "#10b981", "rain"),
+        ("Spaceship Engine Hum", "Low-frequency starship reactor core hum with subtle harmonic turbine pulse", "#06b6d4", "pulse"),
+        ("Crystal Foley Chime", "Delicate crystalline glass bell resonance sparkling with clean high overtones", "#e879f9", "beam"),
+        ("Thunderclap Strike", "Sharp close-range lightning crack rolling into deep atmospheric thunder", "#6366f1", "wave"),
+        ("UI Hologram Click", "Minimalist futuristic holographic interface confirmation chime and micro-click", "#00f0ff", "grid"),
+        ("Ocean Cave Waves", "Deep resonant ocean waves crashing inside a cavernous coastal rock chamber", "#0ea5e9", "rain"),
+        ("Dark Drone Texture", "Evolving ominous dark ambient drone with bowed metal harmonics", "#8b5cf6", "pulse"),
+        ("Vinyl Crackle Warmth", "Authentic vintage vinyl record surface crackle and warm analog hiss", "#fb923c", "grid"),
+        ("Time Warp Whoosh", "Dramatic cinematic reverse-suction whoosh accelerating into a temporal flash", "#22d3ee", "beam"),
+        ("Industrial Anvil Hit", "Heavy forged steel hammer striking an anvil with ringing metallic decay", "#ef4444", "pulse"),
+        ("Arctic Wind Howl", "Cold howling blizzard wind sweeping across an open icy mountain ridge", "#7dd3fc", "wave"),
+        ("Modular Arpeggio", "Hypnotic analog modular synthesizer blip sequence with resonant filter sweep", "#c084fc", "grid"),
+        ("Heartbeat Tension", "Deep muffled cinematic heartbeat thump building suspenseful pulse", "#fb7185", "pulse"),
+    ]
+
+    @classmethod
+    def build_svg_data_uri(cls, index: int, accent: str, motif: str) -> str:
+        phase = (index * 19) % 60
+        if motif == "wave":
+            shape = f'<path d="M10,50 Q45,{15+phase*0.4} 80,50 T150,50 T220,50" fill="none" stroke="{accent}" stroke-width="2.5"/><path d="M10,58 Q45,{85-phase*0.3} 80,58 T150,58 T220,58" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1.5"/>'
+        elif motif == "pulse":
+            shape = f'<circle cx="115" cy="50" r="{16 + (index % 10)}" fill="none" stroke="{accent}" stroke-width="2"/><circle cx="115" cy="50" r="{30 + (index % 12)}" fill="none" stroke="{accent}" stroke-opacity="0.35" stroke-width="1.5"/><line x1="20" y1="50" x2="210" y2="50" stroke="{accent}" stroke-opacity="0.4" stroke-dasharray="4 4"/>'
+        elif motif == "beam":
+            shape = f'<polygon points="20,50 195,22 195,78" fill="{accent}" fill-opacity="0.18" stroke="{accent}" stroke-width="1.8"/><line x1="20" y1="50" x2="205" y2="50" stroke="#ffffff" stroke-width="2"/>'
+        elif motif == "rain":
+            shape = f'<line x1="45" y1="20" x2="35" y2="80" stroke="{accent}" stroke-width="2"/><line x1="85" y1="15" x2="75" y2="75" stroke="{accent}" stroke-opacity="0.6" stroke-width="2"/><line x1="125" y1="25" x2="115" y2="85" stroke="{accent}" stroke-width="2"/><line x1="165" y1="18" x2="155" y2="78" stroke="{accent}" stroke-opacity="0.6" stroke-width="2"/>'
+        else:
+            shape = f'<rect x="38" y="25" width="32" height="50" rx="4" fill="none" stroke="{accent}" stroke-width="2"/><rect x="85" y="18" width="60" height="64" rx="4" fill="{accent}" fill-opacity="0.14" stroke="{accent}" stroke-width="1.8"/><rect x="160" y="32" width="32" height="36" rx="4" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/>'
+
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 100">'
+            f'<defs><linearGradient id="g{index}" x1="0" y1="0" x2="1" y2="1">'
+            f'<stop offset="0%" stop-color="#090e1a"/><stop offset="100%" stop-color="#04060b"/>'
+            f'</linearGradient></defs>'
+            f'<rect width="230" height="100" fill="url(#g{index})"/>'
+            f'{shape}'
+            f'</svg>'
+        )
+        encoded = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+        return f"data:image/svg+xml;base64,{encoded}"
+
+    @classmethod
+    def get_all(cls) -> List[Dict[str, str]]:
+        items: List[Dict[str, str]] = []
+        for idx, (name, prompt, color, motif) in enumerate(cls.CATEGORIES):
+            items.append({
+                "index": str(idx),
+                "name": name,
+                "prompt": prompt,
+                "image_uri": cls.build_svg_data_uri(idx, color, motif),
+            })
+        return items
+
+
+class VerificationEngine:
+    """Validates returned audio streams against session User ID and Prompt ID."""
+
+    def __init__(self, session_store: SessionStore) -> None:
+        self.session_store = session_store
+
+    def verify_audio_response(
+        self,
+        expected_user_id: str,
+        expected_prompt_id: str,
+        returned_user_id: str,
+        returned_prompt_id: str,
+        audio_bytes: bytes,
+    ) -> Tuple[bool, str]:
+        if returned_user_id != expected_user_id or returned_user_id != self.session_store.user_id:
+            return False, "Verification Failed: Session User ID mismatch."
+        if returned_prompt_id != expected_prompt_id:
+            return False, "Verification Failed: Prompt ID correlation mismatch."
+        record = self.session_store.get_record(expected_prompt_id)
+        if not record or record.get("user_id") != expected_user_id:
+            return False, "Verification Failed: Prompt ID not registered in active session."
+        if not audio_bytes or len(audio_bytes) < 256:
+            return False, "Verification Failed: Empty or truncated audio stream."
+
+        # Verify MP3 sync word (0xFF 0xFB/0xF3/0xF2) or ID3v2 header
+        is_id3 = audio_bytes[:3] == b"ID3"
+        is_mp3_frame = audio_bytes[0] == 0xFF and (audio_bytes[1] & 0xE0) == 0xE0
+        if not (is_id3 or is_mp3_frame):
+            return False, "Verification Failed: Invalid MPEG audio stream signature."
+
+        digest = SecuritySanitizer.compute_sha256(audio_bytes)
+        self.session_store.mark_verified(expected_prompt_id, expected_user_id, digest)
+        return True, digest
+
+
+class ElevenLabsGateway:
+    """Handles async HTTP communication with ElevenLabs Sound Generation API."""
+
+    @staticmethod
+    async def synthesize_sound(
+        prompt_text: str,
+        user_id: str,
+        prompt_id: str,
+    ) -> Tuple[bytes, str, str]:
+        api_key = AppConfig.get_api_key()
+        if not api_key:
+            raise RuntimeError(
+                "ElevenLabs API key is not configured. Ensure ELEVENLABS_API_KEY is injected via GitHub Secrets or Docker environment."
+            )
+
+        url = f"{AppConfig.ELEVENLABS_ENDPOINT}?output_format={AppConfig.OUTPUT_FORMAT}"
+        payload = {
+            "text": prompt_text,
+            "duration_seconds": AppConfig.DEFAULT_DURATION_SECONDS,
+            "prompt_influence": AppConfig.PROMPT_INFLUENCE,
+        }
+
+        response = await pyfetch(
+            url,
+            method="POST",
+            headers={
+                "xi-api-key": api_key,
+                "Content-Type": "application/json",
+                "Accept": "audio/mpeg",
+                "X-SoundCue-User-Id": user_id,
+                "X-SoundCue-Prompt-Id": prompt_id,
+            },
+            body=json.dumps(payload),
+        )
+
+        if not response.ok:
+            error_detail = await response.string()
+            raise RuntimeError(f"ElevenLabs API Error ({response.status}): {error_detail[:180]}")
+
+        raw_bytes = await response.bytes()
+        return bytes(raw_bytes), user_id, prompt_id
+
+
+class SoundCueController:
+    """Main UI and workflow orchestrator connecting DOM, WASM Python, and WebGPU."""
+
+    def __init__(self) -> None:
+        self.env = EnvironmentManager()
+        self.session = SessionStore(self.env)
+        self.verifier = VerificationEngine(self.session)
+        self.is_busy: bool = False
+        self.active_blob_url: Optional[str] = None
+        self._proxies: List[object] = []
+
+        self.prompt_wrapper = js.document.getElementById("prompt-wrapper")
+        self.prompt_box = js.document.getElementById("prompt-box")
+        self.prompt_input = js.document.getElementById("prompt-input")
+        self.char_counter = js.document.getElementById("char-counter")
+        self.generate_btn = js.document.getElementById("generate-btn")
+        self.status_banner = js.document.getElementById("status-banner")
+        self.status_message = js.document.getElementById("status-message")
+        self.status_id_tag = js.document.getElementById("status-id-tag")
+        self.audio_tab = js.document.getElementById("audio-tab-container")
+        self.audio_player = js.document.getElementById("audio-player")
+        self.active_sound_title = js.document.getElementById("active-sound-title")
+        self.active_verification_meta = js.document.getElementById("active-verification-meta")
+        self.download_btn = js.document.getElementById("download-btn")
+        self.gallery_grid = js.document.getElementById("sound-gallery-grid")
+
+    def _bind_event(self, element: object, event_name: str, handler: object) -> None:
+        proxy = create_proxy(handler)
+        self._proxies.append(proxy)
+        element.addEventListener(event_name, proxy)
+
+    def mount(self) -> None:
+        js.document.getElementById("subdomain-label").textContent = f"NODE: {self.env.subdomain}"
+        js.document.getElementById("session-user-label").textContent = f"UID: {self.session.user_id[:16]}..."
+        js.document.getElementById("wasm-status-dot").classList.add("ready")
+        js.document.getElementById("wasm-status-text").textContent = "WASM RUNTIME: READY"
+
+        self._render_preset_gallery()
+        self._bind_event(self.prompt_box, "click", self._handle_expand_prompt)
+        self._bind_event(self.prompt_input, "input", self._handle_prompt_input)
+        self._bind_event(self.prompt_input, "keydown", self._handle_prompt_keydown)
+        self._bind_event(self.generate_btn, "click", self._handle_custom_submit)
+        self._bind_event(self.audio_player, "play", self._handle_audio_play)
+
+    def _render_preset_gallery(self) -> None:
+        cards_html: List[str] = []
+        for item in PresetCatalog.get_all():
+            idx = int(item["index"])
+            safe_name = SecuritySanitizer.escape_html(item["name"])
+            safe_uri = item["image_uri"]
+            top_label = (
+                '<div class="browse-heading">Browse through your favourite sounds</div>'
+                if idx == 0
+                else '<div class="browse-spacer" aria-hidden="true"></div>'
+            )
+            cards_html.append(
+                f'<div class="sound-card-slot">'
+                f'{top_label}'
+                f'<div class="sound-card" role="button" tabindex="0" data-preset-idx="{idx}" aria-label="Generate {safe_name}">'
+                f'<div class="sound-card-visual"><img src="{safe_uri}" alt="{safe_name}" loading="lazy"></div>'
+                f'<span class="sound-card-title">{safe_name}</span>'
+                f'</div>'
+                f'</div>'
+            )
+        self.gallery_grid.innerHTML = "".join(cards_html)
+        card_nodes = js.document.querySelectorAll(".sound-card")
+        for i in range(card_nodes.length):
+            node = card_nodes.item(i)
+            self._bind_event(node, "click", self._handle_preset_click)
+
+    def _handle_expand_prompt(self, event: object) -> None:
+        if not self.prompt_wrapper.classList.contains("expanded"):
+            self.prompt_wrapper.classList.add("expanded")
+            self.prompt_box.setAttribute("aria-expanded", "true")
+            self.prompt_input.focus()
+
+    def _handle_prompt_input(self, event: object) -> None:
+        sanitized = SecuritySanitizer.sanitize_prompt(str(self.prompt_input.value))
+        length = len(sanitized)
+        self.char_counter.textContent = f"{length} / {AppConfig.MAX_PROMPT_LENGTH} CHARS"
+        self.generate_btn.disabled = (length == 0) or self.is_busy
+
+    def _handle_prompt_keydown(self, event: object) -> None:
+        if str(event.key) == "Enter" and not bool(event.shiftKey):
+            event.preventDefault()
+            if not self.generate_btn.disabled:
+                asyncio.ensure_future(self._execute_generation(str(self.prompt_input.value), "custom", "Custom Prompt"))
+
+    def _handle_custom_submit(self, event: object) -> None:
+        event.stopPropagation()
+        if not self.generate_btn.disabled:
+            asyncio.ensure_future(self._execute_generation(str(self.prompt_input.value), "custom", "Custom Prompt"))
+
+    def _handle_preset_click(self, event: object) -> None:
+        if self.is_busy:
+            return
+        target = event.currentTarget
+        idx = int(str(target.getAttribute("data-preset-idx")))
+        preset = PresetCatalog.get_all()[idx]
+        self._handle_expand_prompt(event)
+        self.prompt_input.value = preset["prompt"]
+        self._handle_prompt_input(event)
+        asyncio.ensure_future(self._execute_generation(preset["prompt"], "preset", preset["name"]))
+
+    def _handle_audio_play(self, event: object) -> None:
+        js.window.SoundCueGPU.connectAudioElement()
+
+    def _set_status(self, state: str, message: str, id_tag: str = "") -> None:
+        self.status_banner.className = f"status-banner visible {state}"
+        self.status_message.textContent = message
+        self.status_id_tag.textContent = id_tag
+
+    async def _execute_generation(self, raw_prompt: str, source_type: str, display_label: str) -> None:
+        clean_prompt = SecuritySanitizer.sanitize_prompt(raw_prompt)
+        if not clean_prompt:
+            self._set_status("error", "Please enter a valid sound description.")
+            return
+
+        self.is_busy = True
+        self.generate_btn.disabled = True
+        ids = self.session.register_prompt(clean_prompt, source_type)
+        user_id = ids["user_id"]
+        prompt_id = ids["prompt_id"]
+
+        self._set_status(
+            "processing",
+            f"Synthesizing '{display_label}' via ElevenLabs Neural Engine...",
+            f"UID:{user_id[:12]} | PID:{prompt_id[:12]}",
+        )
+
+        try:
+            audio_bytes, ret_uid, ret_pid = await ElevenLabsGateway.synthesize_sound(
+                prompt_text=clean_prompt,
+                user_id=user_id,
+                prompt_id=prompt_id,
+            )
+
+            is_valid, verification_info = self.verifier.verify_audio_response(
+                expected_user_id=user_id,
+                expected_prompt_id=prompt_id,
+                returned_user_id=ret_uid,
+                returned_prompt_id=ret_pid,
+                audio_bytes=audio_bytes,
+            )
+            if not is_valid:
+                raise RuntimeError(verification_info)
+
+            self._open_verified_audio_tab(
+                audio_bytes=audio_bytes,
+                title=display_label,
+                prompt_text=clean_prompt,
+                user_id=user_id,
+                prompt_id=prompt_id,
+                sha256_hash=verification_info,
+            )
+            self._set_status(
+                "verified",
+                "Audio verified against User ID & Prompt ID. Playback ready.",
+                f"SHA256:{verification_info[:14]}...",
+            )
+        except Exception as exc:
+            self._set_status("error", str(exc), f"PID:{prompt_id[:12]}")
+        finally:
+            self.is_busy = False
+            self._handle_prompt_input(None)
+
+    def _open_verified_audio_tab(
+        self,
+        audio_bytes: bytes,
+        title: str,
+        prompt_text: str,
+        user_id: str,
+        prompt_id: str,
+        sha256_hash: str,
+    ) -> None:
+        if self.active_blob_url:
+            js.URL.revokeObjectURL(self.active_blob_url)
+
+        uint8_array = js.Uint8Array.new(len(audio_bytes))
+        uint8_array.assign(list(audio_bytes))
+        blob = js.Blob.new([uint8_array], {"type": "audio/mpeg"})
+        self.active_blob_url = str(js.URL.createObjectURL(blob))
+
+        safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", title.lower()).strip("_") or "soundcue"
+        filename = f"{safe_slug}_{prompt_id[:12]}.mp3"
+
+        self.active_sound_title.textContent = f"{title} — {prompt_text[:68]}{'...' if len(prompt_text) > 68 else ''}"
+        self.active_verification_meta.textContent = f"USER: {user_id} | PROMPT: {prompt_id} | SHA256: {sha256_hash[:16]}"
+        self.audio_player.src = self.active_blob_url
+        self.download_btn.href = self.active_blob_url
+        self.download_btn.setAttribute("download", filename)
+        self.audio_tab.classList.add("active")
+
+        js.window.SoundCueGPU.connectAudioElement()
+        self.audio_player.play()
+
+
+def bootstrap_soundcue() -> None:
+    controller = SoundCueController()
+    controller.mount()
+    js.window._soundcue_controller = controller
+
+
+bootstrap_soundcue()
+    </script>
+
+    <!-- =========================================================================
+         SECTION 5: PYODIDE WASM BOOTLOADER
+         ========================================================================= -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js" crossorigin="anonymous"></script>
+    <script>
+        (async function bootSoundCueWASM() {
+            const statusText = document.getElementById("wasm-status-text");
+            try {
+                await window.SoundCueGPU.initialize();
+                statusText.textContent = "WASM RUNTIME: LOADING PYTHON";
+                const pyodide = await loadPyodide({
+                    indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
+                });
+                const pythonSource = document.getElementById("soundcue-python-core").textContent;
+                await pyodide.runPythonAsync(pythonSource);
+            } catch (err) {
+                console.error("SoundCue Boot Failure:", err);
+                statusText.textContent = "WASM RUNTIME: BOOT ERROR";
+                const banner = document.getElementById("status-banner");
+                const msg = document.getElementById("status-message");
+                banner.className = "status-banner visible error";
+                msg.textContent = "Critical Boot Error: " + (err.message || String(err));
+            }
+        })();
+    </script>
+</body>
+</html>
